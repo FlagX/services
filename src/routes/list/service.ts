@@ -226,6 +226,9 @@ export class RouteListService  extends IncyclistService implements IRouteList {
     }
 
     protected redrawCards() {
+        // the cards out of view aren't redrawn, and their cached properties have the old units
+        this.cardPropsCache.clear()
+
         const lists = this.getLists()
         lists.forEach( list=> {
             const cards = list.getCards()
@@ -237,8 +240,8 @@ export class RouteListService  extends IncyclistService implements IRouteList {
                 
             })
         })
-        
 
+        this.emitLists('updated')
     }
 
     private resetLists() {
