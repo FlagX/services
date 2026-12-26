@@ -282,6 +282,30 @@ describe('RideDisplayService', () => {
             expect(result).toEqual({ type: 'targetPower', value: NaN })
         })
 
+        test('ERG mode -> reports the change that takes effect: the mode ignores one to less than 10W', () => {
+            const erg = (targetPower: number) => mockMode({ isERG: jest.fn().mockReturnValue(true), prevRequest: { targetPower } })
+
+            getCyclingMode.mockReturnValue(erg(100))
+            expect(service.adjustDevicePower(-50)?.applied).toBe(-50)
+
+            getCyclingMode.mockReturnValue(erg(50))
+            expect(service.adjustDevicePower(-50)?.applied).toBe(0)
+        })
+
+        test('Simulator mode -> reports the change that takes effect: the power does not go below 0', () => {
+            delete service.simulatorPowerUp
+            const settings: Record<string, unknown> = { mode: 'Power', power: 15 }
+            getCyclingMode.mockReturnValue(mockMode({
+                getName: jest.fn().mockReturnValue('Simulator'),
+                getSetting: jest.fn((key: string) => settings[key]),
+                setSetting: jest.fn((key: string, value: unknown) => { settings[key] = value })
+            }))
+
+            expect(service.adjustDevicePower(-50)?.applied).toBe(-15)
+            expect(service.adjustDevicePower(-50)?.applied).toBe(0)
+            expect(service.adjustDevicePower(15)?.applied).toBe(15)
+        })
+
         test('SIM mode -> gear shift, clamped to +/-5 and reported exactly',()=>{
             getCyclingMode.mockReturnValue(mockMode({ isSIM: jest.fn().mockReturnValue(true) }))
 
